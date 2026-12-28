@@ -37,7 +37,8 @@ Open `unsloth_studio_kaggle.ipynb` and run the cells in order:
 4. **Start Cloudflare Quick Tunnel** — exposes port `8900` via `https://*.trycloudflare.com` and prints the Public URL, OpenAI-compatible Base URL (`/v1`), Model name, and API Key.
 5. **First-login password** — prints the bootstrap password for the Studio login page.
 6. **Refresh API Details** *(optional)* — re-run after downloading/loading a model in Studio to print the latest model name and credentials.
-7. **Test OpenAI-Compatible API** *(optional)* — verifies `POST /v1/chat/completions` locally and through the public Cloudflare tunnel.
+7. **Test OpenAI-Compatible API** *(optional)* — verifies `POST /v1/chat/completions` locally and through the public Cloudflare tunnel (auto-skips if no model is loaded yet).
+8. **Keep Alive (for `Save Version → Save & Run All`)** — keeps the notebook running in the background without Kaggle's 40-minute interactive idle popup. Check the version's **Logs** tab for your URL, Base URL, Model name, and API key, and stop/cancel the version when done.
 
 ## Security Notes
 
