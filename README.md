@@ -1,43 +1,48 @@
-# Unsloth Studio & Ollama + Qwen4 on Kaggle
+# Unsloth Studio on Kaggle
 
-Run the exact [Unsloth Studio](https://unsloth.ai) web interface **or** an authenticated Ollama API server with **Qwen4-35B-A3B** (`hf.co/unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M`) on Kaggle's free **GPU T4 x2** sessions, exposed through a Cloudflare Tunnel with an **8-hour keep-alive loop** (preventing the 40-minute Kaggle idle timeout).
+Run [Unsloth Studio](https://unsloth.ai) on Kaggle's free GPUs and open it in your browser through a Cloudflare Quick Tunnel — with a compact **API Access** button injected directly into the left sidebar **below "unsloth"** that opens a popup panel so you can copy your **Base URL**, **Model Name**, and **API Key** in one click.
 
-## Exact Model Name
+## Requirements
 
-- **Default Qwen4 model:** `hf.co/unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M`
-- **Alternative abliterated Qwen4:** `hf.co/orcarouter/Qwen4-35B-A3B-abliterated-GGUF:Q4_K_M`
+- A Kaggle notebook with the accelerator set to **GPU T4 x2**
+- **Internet** enabled in the notebook settings
 
-## Notebooks
+## How It Works
 
-- **`unsloth_studio_kaggle.ipynb`** — Runs the exact Unsloth Studio web interface on port `8899` (Kaggle's Jupyter uses `8888`) with Cloudflare Tunnel, URL/Model/API Key summary, first-login password, and the 8-hour keep-alive loop.
-- **`qwen3_8_27b_heretic_abliterated_kaggle_ollama.ipynb`** — Runs Ollama + `hf.co/unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M` (64K context across 2× T4 GPUs) behind a local authenticated API key proxy (`127.0.0.1:11435` → `127.0.0.1:11434`), Cloudflare Tunnel, and the 8-hour keep-alive loop.
+```text
+Your Browser / OpenAI Client
+            │
+            ▼
+Cloudflare Quick Tunnel (https://xxxxx.trycloudflare.com)
+            │
+            ▼
+Lightweight Python Proxy (127.0.0.1:8900)
+   ├── Serves Unsloth Studio UI + injects "API Access" button & popup below "unsloth"
+   ├── Exposes /__unsloth_kaggle_info__ (auto-detects active/downloaded model)
+   └── Forwards /v1/* API calls & WebSockets transparently
+            │
+            ▼
+Unsloth Studio (127.0.0.1:8899)
+```
 
-## Secrets & API Keys (Optional)
+No minified Unsloth frontend files are patched on disk, so this stays compatible across Unsloth updates.
 
-Add secrets under **Kaggle → Add-ons → Secrets** (or local `.env` — see `.env.example`):
+## Usage
 
-| Secret Name | Purpose |
-|---|---|
-| `CLOUDFLARE_TUNNEL_TOKEN` | Cloudflare Tunnel token for a persistent named tunnel *(falls back to Quick Tunnel if unset)* |
-| `CLOUDFLARE_API_KEY` | Fallback secret name if your tunnel token is stored here |
-| `CLOUDFLARE_PUBLIC_URL` | Optional custom hostname URL (e.g. `https://llm.example.com`) |
-| `OLLAMA_API_KEY` / `API_KEY` | Fixed Bearer API key for the Ollama auth proxy *(auto-generates `sk-...` per session if unset)* |
-| `STUDIO_API_KEY` / `API_KEY` | Fixed session API key printed by Unsloth Studio notebook *(auto-generates `sk-...` per session if unset)* |
+Open `unsloth_studio_kaggle.ipynb` and run the cells in order:
 
-> **Security:** Never commit real keys or tokens to Git. `.gitignore` excludes `.env` files.
+1. **Install** — installs Unsloth (once per session).
+2. **Start Studio** — launches Unsloth Studio on `127.0.0.1:8899` and waits until it responds.
+3. **Start API Sidebar Proxy** — starts the lightweight proxy on `127.0.0.1:8900`, finds or generates your `sk-unsloth-...` API key, and injects the **API Access** button below **"unsloth"** in the left sidebar (click it to open the popup panel).
+4. **Start Cloudflare Quick Tunnel** — exposes port `8900` via `https://*.trycloudflare.com` and prints the Public URL, OpenAI-compatible Base URL (`/v1`), Model name, and API Key.
+5. **First-login password** — prints the bootstrap password for the Studio login page.
+6. **Refresh API Details** *(optional)* — re-run after downloading/loading a model in Studio to print the latest model name and credentials.
+7. **Test OpenAI-Compatible API** *(optional)* — verifies `POST /v1/chat/completions` locally and through the public Cloudflare tunnel.
 
-## What Gets Printed
+## Security Notes
 
-Both notebooks print a ready-to-copy block after starting the tunnel and at the start of the 8-hour keep-alive cell:
-
-- **URL / OpenAI Base URL:** `https://...` and `https://.../v1`
-- **Model Name:** `hf.co/unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M`
-- **API Key:** your secret key or the generated `sk-...` session key
-
-For **Unsloth Studio**, you can also manage Studio API keys directly in the web UI under **Settings → API Keys**.
-
-## Notes
-
-- Run the final **Keep the server alive** cell (`HOURS = 8`, up to `12` on Kaggle) to prevent the 40-minute idle timeout, auto-restart the server if it stops, and print a heartbeat every 30 minutes.
-- In `qwen3_8_27b_heretic_abliterated_kaggle_ollama.ipynb`, all requests through the Cloudflare URL must include `Authorization: Bearer <API_KEY>` (or `x-api-key: <API_KEY>`).
-- If a model runs out of memory on 2× T4, try a smaller quant (e.g., `UD-IQ3_S`) or lower context length.
+- Keep the Kaggle session running — closing it stops Unsloth Studio, the proxy, and the tunnel URL.
+- Anyone with the temporary Cloudflare URL and API key can access your endpoint while the session is alive. Do **not** publish the URL or API key publicly.
+- If Unsloth Studio's own API auth requires a key created inside **Settings → API**, click **Edit key** inside the **API Access** popup (or set `API_KEY` in Cell 3/6) to save that key.
+- If `unsloth` is not found, the install did not finish; rerun Cell 1.
+- If a model runs out of memory, pick a smaller quant or lower the context length in Studio.
